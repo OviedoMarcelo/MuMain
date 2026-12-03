@@ -23,6 +23,7 @@
 #include "World/MapInfra/MapManager.h"
 #include "Network/Server/WSclient.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/ShopRestrictions.h"
 
 #include "MuHelper.h"
 
@@ -908,6 +909,14 @@ namespace MUHelper
             {
                 ITEM* pItem = &CharacterMachine->Equipment[i];
                 if (!pItem || pItem->Type == -1)
+                {
+                    continue;
+                }
+
+                // The pet (Guardian Angel, Imp, Uniria, Dinorant, Fenrir...) is repaired only at the pet trainer,
+                // and some items can't be repaired at all: the server refuses them, so the helper would ask
+                // again on every tick.
+                if (i == EQUIPMENT_HELPER || GameLogic::Items::IsRepairBan(pItem))
                 {
                     continue;
                 }
