@@ -1464,10 +1464,47 @@ void SetItemAttributes(ITEM* ip)
     CalcPartType(ip);
 }
 
+namespace
+{
+// MU Cyber: a merchant pays a fixed price for the jewels, so they are not a zen source.
+// Must match ItemPriceCalculator.TryGetJewelSellingPrice on the server. The Jewel of Chaos
+// keeps its normal price (270k), which is already below this one.
+constexpr int64_t JEWEL_SELLING_PRICE = 300000;
+
+int64_t FixedJewelSellingPrice(const ITEM* ip)
+{
+    switch (COMGEM::Check_Jewel(ip->Type))
+    {
+    case COMGEM::eBLESS:
+    case COMGEM::eSOUL:
+    case COMGEM::eLIFE:
+    case COMGEM::eCREATE:
+    case COMGEM::ePROTECT:
+        return JEWEL_SELLING_PRICE;
+    case COMGEM::eBLESS_C:
+    case COMGEM::eSOUL_C:
+    case COMGEM::eLIFE_C:
+    case COMGEM::eCREATE_C:
+    case COMGEM::ePROTECT_C:
+        return JEWEL_SELLING_PRICE * (ip->Level + 1) * COMGEM::FIRST;
+    default:
+        return 0;
+    }
+}
+}
+
 int64_t ShopItemValue(ITEM* ip, int goldType)
 {
     if (ip != nullptr && ip->Type >= 0)
     {
+        if (goldType == 1)
+        {
+            if (const auto jewelPrice = FixedJewelSellingPrice(ip); jewelPrice > 0)
+            {
+                return jewelPrice;
+            }
+        }
+
         const auto storePrice = GameLogic::Items::MerchantPrices().FindBuyingPrice(
             ip->Type / MAX_ITEM_INDEX, ip->Type % MAX_ITEM_INDEX, ip->Level, ip->Durability);
         if (storePrice)
@@ -1482,6 +1519,14 @@ int64_t ShopItemValue(ITEM* ip, int goldType)
 int64_t ItemValue(ITEM* ip, int goldType)
 {
     if (ip->Type == -1) return 0;
+
+    if (goldType == 1)
+    {
+        if (const auto jewelPrice = FixedJewelSellingPrice(ip); jewelPrice > 0)
+        {
+            return jewelPrice;
+        }
+    }
 
     ITEM_ATTRIBUTE* p = &ItemAttribute[ip->Type];
 
