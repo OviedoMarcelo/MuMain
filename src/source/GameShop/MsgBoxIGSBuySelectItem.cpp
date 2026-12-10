@@ -325,10 +325,11 @@ void CMsgBoxIGSBuySelectItem::AddData(int iPackageSeq, int iDisplaySeq, int iPri
     {
         mu_swprintf(Item.m_szAttribute, I18N::Game::QuantityDDurationS, iValue, Item.m_szItemPeriod);
     }
-    else
+    else if (wcscmp(Item.m_szItemPeriod, L"-") != 0)
     {
         mu_swprintf(Item.m_szAttribute, I18N::Game::DurationS, Item.m_szItemPeriod);
     }
+    // MU Cyber: without quantity and duration the line stays free, for the second excellent option of the name.
 
     m_SelectBuyListBox.AddText(Item);
 }

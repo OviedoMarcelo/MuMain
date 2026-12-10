@@ -96,6 +96,8 @@ private:
     int m_iCashType;
 
     wchar_t m_szItemName[MAX_TEXT_LENGTH];
+    // MU Cyber: the second excellent option of the name ("A + B"), on its own line.
+    wchar_t m_szItemSecondOption[MAX_TEXT_LENGTH];
     wchar_t m_szItemPrice[MAX_TEXT_LENGTH];
     wchar_t m_szItemPeriod[MAX_TEXT_LENGTH];
     wchar_t m_szNotice[NUM_LINE_CMB][MAX_TEXT_LENGTH];
