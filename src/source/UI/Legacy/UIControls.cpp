@@ -6145,13 +6145,30 @@ BOOL CUIPackCheckBuyingListBox::RenderDataLine(int nLine)
         GameShop::CyberStyle::DrawCheckMark(iPos_x + 1, iPos_y + TEXT_HEIGHTSIZE * 0.2f, 14.0f,
                                             m_TextListIter->m_RadioBtn.GetCheckBtn());
 
+        // MU Cyber: the server names a variant by its excellent options, joined by " + ". Each option gets its own
+        // line, because both together don't fit into the width of the list.
         g_pRenderText->SetFont(g_hFontBold);
-        mu_swprintf(Text, L"%ls", m_TextListIter->m_szItemName);
-        g_pRenderText->RenderText(iPos_x + 20, iPos_y + 5, Text);
+        const wchar_t* name = m_TextListIter->m_szItemName;
+        const wchar_t* separator = wcsstr(name, L" + ");
+        if (separator != nullptr)
+        {
+            const auto length = static_cast<size_t>(separator - name);
+            wcsncpy(Text, name, length < MAX_TEXT_LENGTH ? length : MAX_TEXT_LENGTH);
+            Text[length < MAX_TEXT_LENGTH ? length : MAX_TEXT_LENGTH] = L'\0';
+            g_pRenderText->RenderText(iPos_x + 20, iPos_y + 5, Text);
 
-        g_pRenderText->SetFont(g_hFont);
-        mu_swprintf(Text, L"%ls", m_TextListIter->m_szAttribute);
-        g_pRenderText->RenderText(iPos_x + 20, iPos_y + 17, Text);
+            mu_swprintf(Text, L"%ls", separator + 3);
+            g_pRenderText->RenderText(iPos_x + 20, iPos_y + 17, Text);
+        }
+        else
+        {
+            mu_swprintf(Text, L"%ls", name);
+            g_pRenderText->RenderText(iPos_x + 20, iPos_y + 5, Text);
+
+            g_pRenderText->SetFont(g_hFont);
+            mu_swprintf(Text, L"%ls", m_TextListIter->m_szAttribute);
+            g_pRenderText->RenderText(iPos_x + 20, iPos_y + 17, Text);
+        }
     }
     DisableAlphaBlend();
 

@@ -20,6 +20,7 @@ CMsgBoxIGSBuyConfirm::CMsgBoxIGSBuyConfirm()
     m_iPriceSeq = 0;
     m_iCashType = 0;
     m_szItemName[0] = '\0';
+    m_szItemSecondOption[0] = '\0';
     m_szItemPrice[0] = '\0';
     m_szItemPeriod[0] = '\0';
 
@@ -53,9 +54,32 @@ void CMsgBoxIGSBuyConfirm::Initialize(WORD wItemCode, int iPackageSeq, int iDisp
     m_iPriceSeq = iPriceSeq;
     m_iCashType = iCashType;
 
-    mu_swprintf(m_szItemName, I18N::Game::ItemS, pszName);
+    // MU Cyber: the server names a variant by its excellent options, joined by " + ". Each option gets its own line,
+    // because both together don't fit, and a duration of "-" isn't shown.
+    wchar_t firstOption[MAX_TEXT_LENGTH] = { L'\0' };
+    m_szItemSecondOption[0] = L'\0';
+    if (const wchar_t* separator = wcsstr(pszName, L" + "))
+    {
+        const auto length = static_cast<size_t>(separator - pszName) < MAX_TEXT_LENGTH - 1 ? static_cast<size_t>(separator - pszName) : MAX_TEXT_LENGTH - 1;
+        wcsncpy(firstOption, pszName, length);
+        firstOption[length] = L'\0';
+        mu_swprintf(m_szItemSecondOption, L"%ls", separator + 3);
+    }
+    else
+    {
+        mu_swprintf(firstOption, L"%ls", pszName);
+    }
+
+    mu_swprintf(m_szItemName, I18N::Game::ItemS, firstOption);
     mu_swprintf(m_szItemPrice, I18N::Game::PriceS, pszPrice);
-    mu_swprintf(m_szItemPeriod, I18N::Game::DurationS, pszPeriod);
+    if (wcscmp(pszPeriod, L"-") != 0)
+    {
+        mu_swprintf(m_szItemPeriod, I18N::Game::DurationS, pszPeriod);
+    }
+    else
+    {
+        m_szItemPeriod[0] = L'\0';
+    }
 
     //int m_iNumNoticeLine = SeparateTextIntoLines( I18N::Game::BoughtItemsUsedOrTakenOutOfStorageCannotBeReturned, txtline[0], NUM_LINE_CMB, MAX_LENGTH_CMB);
     m_iNumNoticeLine = ::DivideStringByPixel(&m_szNotice[0][0], NUM_LINE_CMB, MAX_TEXT_LENGTH, I18N::Game::BoughtItemsUsedOrTakenOutOfStorageCannotBeReturned, IGS_TEXT_NOTICE_WIDTH);
@@ -160,9 +184,20 @@ void CMsgBoxIGSBuyConfirm::RenderTexts()
     g_pRenderText->SetFont(g_hFont);
     g_pRenderText->RenderText(GetPos().x, GetPos().y + IGS_TEXT_QUESTION_POS_Y, I18N::Game::DoYouWishToBuyTheFollowingItemS, IMAGE_IGS_FRAME_WIDTH, 0, RT3_SORT_CENTER);
     g_pRenderText->SetTextColor(255, 233, 168, 255);
-    g_pRenderText->RenderText(GetPos().x + IGS_TEXT_ITEM_INFO_POS_X, GetPos().y + IGS_TEXT_ITEM_INFO_NAME_POS_Y, m_szItemName, IGS_TEXT_ITEM_INFO_WIDTH, 0, RT3_SORT_LEFT);
-    g_pRenderText->RenderText(GetPos().x + IGS_TEXT_ITEM_INFO_POS_X, GetPos().y + IGS_TEXT_ITEM_INFO_PRICE_POS_Y, m_szItemPrice, IGS_TEXT_ITEM_INFO_WIDTH, 0, RT3_SORT_LEFT);
-    g_pRenderText->RenderText(GetPos().x + IGS_TEXT_ITEM_INFO_POS_X, GetPos().y + IGS_TEXT_ITEM_INFO_PERIOD_POS_Y, m_szItemPeriod, IGS_TEXT_ITEM_INFO_WIDTH, 0, RT3_SORT_LEFT);
+    // The lines of the item, one under the other: name, second option, price and duration, if they have a text.
+    const wchar_t* lines[] = { m_szItemName, m_szItemSecondOption, m_szItemPrice, m_szItemPeriod };
+    const int lineHeight = IGS_TEXT_ITEM_INFO_PRICE_POS_Y - IGS_TEXT_ITEM_INFO_NAME_POS_Y;
+    int lineY = IGS_TEXT_ITEM_INFO_NAME_POS_Y;
+    for (const wchar_t* line : lines)
+    {
+        if (line[0] == L'\0' || lineY > IGS_TEXT_ITEM_INFO_PERIOD_POS_Y)
+        {
+            continue;
+        }
+
+        g_pRenderText->RenderText(GetPos().x + IGS_TEXT_ITEM_INFO_POS_X, GetPos().y + lineY, line, IGS_TEXT_ITEM_INFO_WIDTH, 0, RT3_SORT_LEFT);
+        lineY += lineHeight;
+    }
     g_pRenderText->SetTextColor(241, 233, 238, 255);
     for (int i = 0; i < m_iNumNoticeLine; i++)
     {
